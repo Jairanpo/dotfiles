@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 if [[ -z $STOW_FOLDERS ]]; then
-	STOW_FOLDERS="tmux,scripts,bash,i3,polybar,hypr,waybar,kitty,xbindkeys,xmodmap,hotkeys,starship,fish,claude"
+	STOW_FOLDERS="tmux,scripts,bash,i3,polybar,hypr,waybar,kitty,xbindkeys,xmodmap,hotkeys,starship,fish,claude,ideavim"
 fi
 
 if [[ -z $DOTFILES ]]; then

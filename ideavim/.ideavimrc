@@ -1,0 +1,10 @@
+" Let IdeaVim (not the IDE's "Select All") handle Ctrl+A in every mode
+sethandler <C-a> a:vim
+
+" Window splits (tmux-style prefix: Ctrl+A, then a key)
+" JetBrains naming: SplitHorizontally = top/bottom panes
+nmap <C-a>- <Action>(SplitHorizontally)
+" x = close ("cut") the current split pane
+nmap <C-a>x <Action>(Unsplit)
+" z = maximize current pane; press again to restore sizes
+nmap <C-a>z <Action>(MaximizeEditorInSplit)

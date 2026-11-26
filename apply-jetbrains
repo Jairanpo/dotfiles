@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Write the settings in jetbrains/settings.conf into every JetBrains IDE.
+
+JetBrains keeps settings per IDE and per version
+(~/.config/JetBrains/Rider2025.3/options/*.xml), so a stow symlink can't
+cover them. Instead this script patches only the listed options and leaves
+everything else in each file untouched. Re-run it after installing or
+upgrading an IDE.
+
+Close the IDEs first: a running IDE rewrites its settings on exit.
+Usage: ./apply-jetbrains [--force]
+"""
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+DOTFILES = Path(__file__).resolve().parent
+CONF = DOTFILES / "jetbrains" / "settings.conf"
+CONFIG_ROOTS = [
+    Path.home() / ".config" / "JetBrains",  # Linux
+    Path.home() / "Library" / "Application Support" / "JetBrains",  # macOS
+]
+# Folders under the roots that are not IDEs
+SKIP = {"Toolbox", "Daemon", "consentOptions", "bl"}
+
+
+def read_conf():
+    settings = []
+    for n, line in enumerate(CONF.read_text().splitlines(), 1):
+        line = line.split("#", 1)[0].strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) != 4:
+            sys.exit(f"{CONF}:{n}: expected 4 fields, got {len(parts)}")
+        settings.append(parts)
+    return settings
+
+
+def ide_option_dirs():
+    for root in CONFIG_ROOTS:
+        if not root.is_dir():
+            continue
+        for ide in sorted(root.iterdir()):
+            if ide.is_dir() and ide.name not in SKIP:
+                yield ide / "options"
+
+
+def ide_running():
+    # Every IntelliJ-based IDE starts from this Java main class
+    result = subprocess.run(
+        ["pgrep", "-f", "com.intellij.idea.Main"], capture_output=True
+    )
+    return result.returncode == 0
+
+
+def set_option(path, component, option, value):
+    """Return True if the file changed."""
+    if path.exists():
+        tree = ET.parse(path)
+        app = tree.getroot()
+    else:
+        app = ET.Element("application")
+        tree = ET.ElementTree(app)
+
+    comp = app.find(f"component[@name='{component}']")
+    if comp is None:
+        comp = ET.SubElement(app, "component", name=component)
+
+    opt = comp.find(f"option[@name='{option}']")
+    if opt is None:
+        opt = ET.SubElement(comp, "option", name=option)
+    elif opt.get("value") == value:
+        return False
+
+    opt.set("value", value)
+    ET.indent(tree, space="  ")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tree.write(path, encoding="unicode")
+    return True
+
+
+def main():
+    if ide_running() and "--force" not in sys.argv:
+        sys.exit("A JetBrains IDE is running; close it first (or --force).")
+
+    settings = read_conf()
+    dirs = list(ide_option_dirs())
+    if not dirs:
+        print("No JetBrains IDE config folders found.")
+        return
+
+    for opts in dirs:
+        ide = opts.parent.name
+        for fname, component, option, value in settings:
+            changed = set_option(opts / fname, component, option, value)
+            state = "set" if changed else "ok "
+            print(f"{state}  {ide:<20} {option} = {value}")
+
+
+if __name__ == "__main__":
+    main()

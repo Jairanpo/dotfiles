@@ -28,9 +28,9 @@
   },
   "modelSettings": {
     "claude-opus-5-5": {
-      "autoCompactWindow": 400000
+      "autoCompactWindow": "auto"
     }
   },
-  "tui": "fullscreen",
-  "promptSuggestionEnabled": false
+  "promptSuggestionEnabled": false,
+  "tui": "fullscreen"
 }

@@ -103,3 +103,4 @@ done
 export PATH
 
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv bash)"
+. "$HOME/.cargo/env"

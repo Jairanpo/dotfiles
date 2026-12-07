@@ -1,10 +1,46 @@
+" Leader = Space, same as nvim-custom/.config/nvim/lua/core/options.lua
+let mapleader = " "
+
 " Let IdeaVim (not the IDE's "Select All") handle Ctrl+A in every mode
 sethandler <C-a> a:vim
 
 " Window splits (tmux-style prefix: Ctrl+A, then a key)
-" JetBrains naming: SplitHorizontally = top/bottom panes
+" JetBrains names splits by the dividing line:
+"   SplitHorizontally = top/bottom, SplitVertically = left/right
 nmap <C-a>- <Action>(SplitHorizontally)
+" <Bar> is how vim spells | in mappings (| alone separates commands)
+nmap <C-a><Bar> <Action>(SplitVertically)
 " x = close ("cut") the current split pane
 nmap <C-a>x <Action>(Unsplit)
 " z = maximize current pane; press again to restore sizes
 nmap <C-a>z <Action>(MaximizeEditorInSplit)
+
+" Move between panes with vim directions (reuses IdeaVim's Ctrl+W moves)
+nmap <C-a>h <C-w>h
+" j/k cycle through panes and wrap around (top -> bottom and back).
+" <C-w>w = next pane, <C-w>W = previous pane. Plain <C-w>j/k stop at
+" the edge; vim has no "move down, wrap if at bottom" command.
+nmap <C-a>j <C-w>w
+nmap <C-a>k <C-w>W
+nmap <C-a>l <C-w>l
+
+" o = toggle .h <-> .cpp inside the current pane (other panes untouched)
+nmap <C-a>o <Action>(SwitchHeaderSource)
+
+" Ctrl+N = same as Alt+1: open/focus the file tree side panel
+" IdeaVim owns Ctrl+N in normal/visual mode; insert mode keeps the IDE's.
+sethandler <C-n> n-v:vim i:ide
+nmap <C-n> <Action>(ActivateProjectToolWindow)
+
+" Vim keys inside the file tree panel (IdeaVim's built-in NERDTree mode):
+" j/k = down/up, o = open, s/i = open in vertical/horizontal split,
+" p = go to parent folder, q = close the panel
+Plug 'preservim/nerdtree'
+
+" Leader shortcuts
+nmap <leader>z <Action>(ToggleDistractionFreeMode)
+
+" Ctrl+G = show the current file's full path (popup, one folder per row;
+" pick a row to open that folder in the file manager)
+sethandler <C-g> n-v:vim i:ide
+nmap <C-g> <Action>(ShowFilePath)

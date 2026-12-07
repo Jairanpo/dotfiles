@@ -23,6 +23,12 @@ CONFIG_ROOTS = [
 ]
 # Folders under the roots that are not IDEs
 SKIP = {"Toolbox", "Daemon", "consentOptions", "bl"}
+# Components that store options as map entries: component -> map name.
+# For these, the <option> field in settings.conf is the map key.
+MAP_COMPONENTS = {
+    "AdvancedSettings": "settings",  # Settings > Advanced Settings
+    "StatusBar": "widgets",  # right-click status bar: widget on/off
+}
 
 
 def read_conf():
@@ -48,11 +54,17 @@ def ide_option_dirs():
 
 
 def ide_running():
-    # Every IntelliJ-based IDE starts from this Java main class
+    # Every IntelliJ-based IDE runs a "fsnotifier" file watcher. (Newer IDEs
+    # start from a native launcher, so the Java main class isn't visible.)
+    # Returns the IDE names, taken from .../apps/<ide>/bin/fsnotifier
     result = subprocess.run(
-        ["pgrep", "-f", "com.intellij.idea.Main"], capture_output=True
+        ["pgrep", "-a", "-x", "fsnotifier"], capture_output=True, text=True
     )
-    return result.returncode == 0
+    names = []
+    for line in result.stdout.splitlines():
+        exe = Path(line.split(maxsplit=1)[-1])
+        names.append(exe.parent.parent.name)
+    return names
 
 
 def set_option(path, component, option, value):
@@ -68,6 +80,10 @@ def set_option(path, component, option, value):
     if comp is None:
         comp = ET.SubElement(app, "component", name=component)
 
+    if component in MAP_COMPONENTS:
+        mapname = MAP_COMPONENTS[component]
+        return set_map_entry(tree, comp, path, mapname, option, value)
+
     opt = comp.find(f"option[@name='{option}']")
     if opt is None:
         opt = ET.SubElement(comp, "option", name=option)
@@ -75,15 +91,40 @@ def set_option(path, component, option, value):
         return False
 
     opt.set("value", value)
-    ET.indent(tree, space="  ")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tree.write(path, encoding="unicode")
+    write(tree, path)
     return True
 
 
+def set_map_entry(tree, comp, path, mapname, key, value):
+    """Some components keep their options in a map, not plain options:
+    <option name="MAPNAME"><map><entry key=".." value=".."/></map></option>
+    """
+    opt = comp.find(f"option[@name='{mapname}']")
+    if opt is None:
+        opt = ET.SubElement(comp, "option", name=mapname)
+    mp = opt.find("map")
+    if mp is None:
+        mp = ET.SubElement(opt, "map")
+    entry = mp.find(f"entry[@key='{key}']")
+    if entry is None:
+        entry = ET.SubElement(mp, "entry", key=key)
+    elif entry.get("value") == value:
+        return False
+    entry.set("value", value)
+    write(tree, path)
+    return True
+
+
+def write(tree, path):
+    ET.indent(tree, space="  ")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tree.write(path, encoding="unicode")
+
+
 def main():
-    if ide_running() and "--force" not in sys.argv:
-        sys.exit("A JetBrains IDE is running; close it first (or --force).")
+    running = ide_running()
+    if running and "--force" not in sys.argv:
+        sys.exit(f"Close these IDEs first (or use --force): {', '.join(running)}")
 
     settings = read_conf()
     dirs = list(ide_option_dirs())

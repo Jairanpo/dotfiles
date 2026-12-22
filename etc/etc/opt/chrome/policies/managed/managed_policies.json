@@ -9,8 +9,6 @@
   "SafeBrowsingProtectionLevel": 1,
   "MaxConnectionsPerProxy": 99,
   "ExtensionInstallForcelist": [
-    "oejgccbfbmkkpaidnkphaiaecficdnfn", // TogglTrack
-    "abdkjmofmjelgafcdffaimhgdgpagmop",
     "ldgfbffkinooeloadekpmfoklnobpien",
     "aeblfdkhhhdcdjpifhhbdiojplfjncoa",
     "pliibjocnfmkagafnbkfcimonlnlpghj",

@@ -6,58 +6,6 @@
         "installation_mode": "normal_installed",
         "install_url": "file:///home/jair/.local/share/owl/owl.xpi"
       }
-    },
-    "WebsiteFilter": {
-      "Block": [
-        "<all_urls>"
-      ],
-      "Exceptions": [
-        "file:///home/jair/.local/share/owl/*",
-        "https://claude.ai/*",
-        "https://google.com/*",
-        "https://rebelway.academy/*",
-        "https://*.rebelway.academy/*",
-        "https://*.youtube.com/embed/*",
-        "https://*.youtube-nocookie.com/embed/*",
-        "https://player.vimeo.com/video/*",
-        "https://aws.amazon.com/*",
-        "https://*.aws.amazon.com/*",
-        "https://*.awsstatic.com/*",
-        "https://*.amazonaws.com/*",
-        "https://*.awsapps.com/*",
-        "https://auth.aws.amazon.com/*",
-        "https://signin.aws.amazon.com/*",
-        "https://console.aws.amazon.com/*",
-        "https://portal.aws.amazon.com/*",
-        "https://calendar.google.com/*",
-        "https://docs.google.com/*",
-        "https://accounts.google.com/*",
-        "https://ogs.google.com/*",
-        "https://drive.google.com/*",
-        "https://*.clients6.google.com/*",
-        "https://*.gstatic.com/*",
-        "https://*.googleusercontent.com/*",
-        "https://*.googleapis.com/*",
-        "https://accounts.google.com.mx/*",
-        "https://clickup.com/*",
-        "https://*.clickup.com/*",
-        "https://*.clickupfiles.com/*",
-        "https://*.clickup-attachments.com/*",
-        "https://addons.mozilla.org/*",
-        "https://*.addons.mozilla.org/*",
-        "https://*.addons.mozilla.net/*",
-        "https://*.cdn.mozilla.net/*",
-        "https://addons.thunderbird.net/*",
-        "https://accounts.firefox.com/*",
-        "https://*.accounts.firefox.com/*",
-        "https://1password.com/*",
-        "https://*.1password.com/*",
-        "https://*.1passwordusercontent.com/*",
-        "https://*.1passwordservices.com/*",
-        "http://localhost/*",
-        "http://127.0.0.1/*",
-        "http://[::1]/*"
-      ]
     }
   }
 }

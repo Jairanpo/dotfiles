@@ -14,7 +14,7 @@ SEARCH_PATTERNS=(
   "*/feature/*"
   "*/feat/*"
   "*/fix/*"
-  "*/chore"
+  "*/chore/*"
   "*/unreal/Monstr"
 )
 

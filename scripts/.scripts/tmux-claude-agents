@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Pick a running Claude agent and show it in this terminal (prefix + a).
+#   $1 = pane the picker was opened from
+
+origin=${1:-$(tmux display-message -p '#{pane_id}')}
+
+list_agents() {
+    claude agents --json | jq -r '
+        sort_by(.kind, .name)[]
+        | [.pid, .id // "-", .name // .sessionId, .state // .status // "-", .kind, (.cwd | sub(env.HOME; "~"))]
+        | @tsv'
+}
+
+# Pane running an interactive session, matched by its terminal
+pane_by_pid() {
+    local tty
+    tty=$(ps -o tty= -p "$1" | tr -d ' ')
+    tmux list-panes -a -F '#{pane_id} #{pane_tty}' | awk -v t="/dev/$tty" '$2 == t { print $1; exit }'
+}
+
+# Is this pane only a window onto background agents (safe to replace)?
+is_viewer() {
+    local tty
+    tty=$(tmux display-message -p -t "$1" '#{pane_tty}')
+    ps -t "${tty#/dev/}" -o args= | grep -qE '^([^ ]*/)?claude (agents|attach)( |$)'
+}
+
+# Pane already showing a background agent, matched by its title
+pane_by_name() {
+    local id title
+    while IFS=$'\t' read -r id title; do
+        [[ $title == "$1" || $title == *" $1" ]] || continue
+        is_viewer "$id" && echo "$id" && return
+    done < <(tmux list-panes -a -F '#{pane_id}	#{pane_title}')
+}
+
+agents=$(list_agents)
+if [[ -z $agents ]]; then
+    tmux display-message "No Claude agents running"
+    exit 0
+fi
+
+row=$(column -t -s $'\t' -o $'\t' <<< "$agents" |
+    fzf --delimiter='\t' --with-nth=3.. --reverse --prompt='agent> ')
+[[ -z $row ]] && exit 0
+
+# Look the row up again by pid: the displayed one is padded with spaces
+pid=$(cut -f1 <<< "$row" | tr -d ' ')
+IFS=$'\t' read -r _ id name _ kind _ < <(awk -F'\t' -v p="$pid" '$1 == p' <<< "$agents")
+
+if [[ $kind == interactive ]]; then
+    pane=$(pane_by_pid "$pid")
+else
+    pane=$(pane_by_name "$name")
+fi
+
+if [[ -n $pane ]]; then
+    tmux switch-client -t "$pane"
+    exit 0
+fi
+
+if [[ $kind == interactive ]]; then
+    tmux display-message "$name is running outside tmux"
+    exit 0
+fi
+
+# -i gives claude its own job, so tmux sees "claude" and not "bash"
+cmd="bash -ic 'claude attach $id; exec bash'"
+if is_viewer "$origin"; then
+    tmux respawn-pane -k -t "$origin" "$cmd"
+else
+    tmux new-window "$cmd"
+fi

@@ -1,0 +1,45 @@
+#!/bin/bash
+# pane-tint - color a tmux pane's background based on the project folder
+#
+#   pane-tint <folder> <pane>    tint one pane with that folder's color
+#   pane-tint --all              tint every open pane (use after editing rules)
+#
+# Rules and colors live in ~/.scripts/project-colors.conf
+
+RULES="$HOME/.scripts/project-colors.conf"
+
+find_color() {
+    local dir="$1"
+    local folder color note
+
+    while read -r folder color note; do
+        # Skip empty lines and comments
+        if [ -z "$folder" ] || [[ "$folder" == "#"* ]]; then
+            continue
+        fi
+
+        folder="${folder/#\~/$HOME}"
+        folder="${folder%/}"
+
+        if [[ "$dir/" == "$folder/"* ]]; then
+            echo "$color"
+            return
+        fi
+    done < "$RULES"
+
+    echo "default"
+}
+
+tint() {
+    local dir="$1"
+    local pane="$2"
+    tmux set-option -p -t "$pane" window-style "bg=$(find_color "$dir")"
+}
+
+if [ "$1" = "--all" ]; then
+    tmux list-panes -a -F '#{pane_id} #{pane_current_path}' | while read -r pane dir; do
+        tint "$dir" "$pane"
+    done
+else
+    tint "$1" "$2"
+fi

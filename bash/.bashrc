@@ -104,3 +104,21 @@ export PATH
 
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv bash)"
 . "$HOME/.cargo/env"
+
+# ------------------------------------------------------------------
+# PROJECT COLORS: tint the tmux pane based on the current folder
+# Rules and colors live in ~/.scripts/project-colors.conf
+
+tint_project_pane() {
+    # Only when inside tmux, and only when the folder changed
+    if [ -n "$TMUX_PANE" ] && [ "$PWD" != "$TINTED_DIR" ]; then
+        ~/.scripts/pane-tint "$PWD" "$TMUX_PANE"
+        TINTED_DIR="$PWD"
+    fi
+}
+
+# Bash runs PROMPT_COMMAND before showing each prompt
+# Skipped if the scripts folder isn't linked on this machine
+if [ -x ~/.scripts/pane-tint ] && [[ "$PROMPT_COMMAND" != *tint_project_pane* ]]; then
+    PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND$'\n'}tint_project_pane"
+fi

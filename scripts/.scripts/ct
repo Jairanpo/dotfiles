@@ -48,6 +48,7 @@ if tmux has-session -t "=$session" 2>/dev/null; then
     echo "Session '$name' is already running."
 else
     tmux new-session -d -s "$session" -c "$PWD" "claude --name $name" || exit 1
+    ~/.scripts/pane-tint "$PWD" "=$session:"
     echo "Created '$name' in $PWD"
 fi
 

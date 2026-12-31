@@ -1,0 +1,63 @@
+#!/bin/bash
+# ct - named Claude sessions that keep running inside tmux
+#
+#   ct              list Claude sessions
+#   ct <name>       open the session, creating it here if it doesn't exist
+#   ct -b <name>    create it in the background, without opening it
+#   ct -k <name>    close it (this ends Claude)
+
+PREFIX="claude-"
+
+usage() {
+    sed -n '2,7s/^# \{0,1\}//p' "$0"
+}
+
+list_sessions() {
+    sessions=$(tmux list-sessions -F '#{session_name}  #{session_path}' 2>/dev/null | grep "^$PREFIX")
+    if [ -z "$sessions" ]; then
+        echo "No Claude sessions. Create one with: ct <name>"
+    else
+        echo "$sessions" | sed "s/^$PREFIX//"
+    fi
+}
+
+action="open"
+case "$1" in
+    "")        list_sessions; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
+    -b)        action="background"; shift ;;
+    -k)        action="kill"; shift ;;
+esac
+
+name="$1"
+if [ $# -ne 1 ] || [[ ! "$name" =~ ^[A-Za-z0-9_][A-Za-z0-9_-]*$ ]]; then
+    echo "Give one name, using only letters, numbers, - and _" >&2
+    usage >&2
+    exit 1
+fi
+
+session="$PREFIX$name"
+
+# "=" means exact match; without it tmux also accepts partial names
+if [ "$action" = "kill" ]; then
+    tmux kill-session -t "=$session"
+    exit
+fi
+
+if tmux has-session -t "=$session" 2>/dev/null; then
+    echo "Session '$name' is already running."
+else
+    tmux new-session -d -s "$session" -c "$PWD" "claude --name $name" || exit 1
+    echo "Created '$name' in $PWD"
+fi
+
+if [ "$action" = "background" ]; then
+    exit 0
+fi
+
+# tmux refuses to attach from inside tmux, so switch instead
+if [ -n "$TMUX" ]; then
+    tmux switch-client -t "=$session"
+else
+    tmux attach-session -t "=$session"
+fi

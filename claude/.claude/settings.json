@@ -32,5 +32,9 @@
     }
   },
   "promptSuggestionEnabled": false,
-  "tui": "fullscreen"
+  "tui": "fullscreen",
+  "statusLine": {
+    "type": "command",
+    "command": "~/.scripts/claude-statusline"
+  }
 }

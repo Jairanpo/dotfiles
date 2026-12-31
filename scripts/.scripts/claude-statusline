@@ -1,0 +1,31 @@
+#!/bin/bash
+# Status line for Claude Code: folder name and git branch.
+# Claude sends the session details as JSON on stdin and shows what we print.
+
+input=$(cat)
+dir=$(jq -r '.workspace.current_dir // .cwd' <<< "$input")
+
+branch=$(git -C "$dir" branch --show-current 2>/dev/null)
+if [ -z "$branch" ]; then
+    # Not on a branch: show the commit instead (empty outside git)
+    branch=$(git -C "$dir" rev-parse --short HEAD 2>/dev/null)
+fi
+
+yellow=$'\e[33m'
+cyan=$'\e[36m'
+reset=$'\e[0m'
+
+# Start at the repo folder, so Monstr and Monstr/Source/Monstr look different
+folder=$(basename "$dir")
+repo=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null)
+if [ -n "$repo" ]; then
+    subfolder=$(git -C "$dir" rev-parse --show-prefix)
+    folder="$(basename "$repo")/$subfolder"
+    folder="${folder%/}"
+fi
+
+line="${yellow}${folder}${reset}"
+if [ -n "$branch" ]; then
+    line="$line on ${cyan}${branch}${reset}"
+fi
+echo "$line"

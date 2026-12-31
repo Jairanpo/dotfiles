@@ -6,6 +6,11 @@ PATHS=(
   "$HOME/ws/corvidae"
 )
 
+# Every folder directly inside these is a project, whatever its name
+PARENT_DIRS=(
+  "$HOME/plink-data/sync"
+)
+
 SEARCH_PATTERNS=(
   "*/ws"
   "*/main"
@@ -47,5 +52,8 @@ get_work_directories(){
 
   exclude_regex=$(IFS='|'; echo "${exclude_patterns[*]}")
 
-  echo $(find "${PATHS[@]}" -maxdepth 3 -type d "${args[@]}" 2> /dev/null | grep -Ev "/(${exclude_regex})/" | sort -u | fzf)
+  echo $({
+    find "${PATHS[@]}" -maxdepth 3 -type d "${args[@]}" 2> /dev/null
+    find "${PARENT_DIRS[@]}" -mindepth 1 -maxdepth 1 -type d 2> /dev/null
+  } | grep -Ev "/(${exclude_regex})/" | sort -u | fzf)
 }
